@@ -261,6 +261,16 @@ dist/
 | AI 搜索子代理工具位 | 网关内 v2 位 | **仅占位**：v1 注册零个 Search/Fetch 工具 | v2 暴露工具；硬上限"最多搜 3 次、抓 2 页"防过度调用 |
 | 身份接口 Identity | `src-tauri/auth.rs` | **仅占位**：v1 只有"本机本人"实现，不做登录 UI | 将来权限/商业化挂接 |
 | PeerService | `src-tauri/peer/` | **实现控制面**：物理毫米布局、匹配码绑定、会话状态机；不联网、不注入输入 | 传输层与平台钩子作为独立后台服务接入，不侵入调度器 |
+
+> **本地局域网文件直传可参考 LocalSend**（开源，跨平台，无云中继）：
+> - 仓库：`https://github.com/localsend/localsend`，协议：`https://github.com/localsend/protocol`
+> - 默认 UDP 多播组 `224.0.0.167:53317` + HTTP/TCP `53317`，两种发现方式：多播 announcement（默认）+ 遍历本地 IP 的 HTTP `/api/localsend/v2/register` 兜底
+> - **只需要一方起 HTTP 服务器**（接收方做 Server，发送方做 Client），跟本项目"PeerService 控制面 + 独立传输后台"的契合度极高
+> - 上传三步：`prepare-upload` 只发元数据让接收方决定接受/拒绝/部分接受（返回 `sessionId` + 每文件 `token`）→ `upload` POST 二进制（可并行）→ `cancel` 取消会话；可选 `?pin=123456` 与我们的 `PairingRegistry` 组合
+> - 反向传输（对端未装本项目时）：发送方起 HTTP 服务器，对端浏览器直接打开 URL 下载（浏览器自签证书场景退化为明文 HTTP）
+> - 指纹：HTTPS 下取证书 SHA-256，HTTP 下随机字符串，用来避免自发现和记住设备；与我们控制面已有的 `PairingRegistry` 双向绑定配合使用
+> - 后续实现路径：`peer/pairing` 负责身份 → LocalSend 协议负责发现/传输 → `peer/layout::try_cross` 结果交给输入注入层
+
 | 来电归属号码小程序 | 注册表 + 调度器判定点 | **仅占位**：触发词位 + "整串是否号码"判定点 | 号段库来源/许可待定（REQUIREMENTS §10.1） |
 | 单位转换/数字转大写/二维码 | 注册表占位 | **仅占位** | 后续逐个实现，路由层不改 |
 | 皮肤系统 | CSS 变量 | **明确不做**文件格式/编辑器；只做明暗两套变量 | 切换即换一组变量值 |
